@@ -1,0 +1,16 @@
+<p class="error" *ngIf="error">{{ error }}</p>
+
+<div class="table-scroll" *ngIf="headers.length > 0">
+  <table>
+    <thead>
+      <tr>
+        <th *ngFor="let header of headers">{{ header }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let row of excelData">
+        <td *ngFor="let cell of row">{{ cell }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,155 @@
+<header class="banner">
+  <h1>DIABETES ANALYSIS TOOL</h1>
+</header>
+
+<main>
+  <!-- Reports -->
+  <section>
+    <div
+      class="drop-zone"
+      [class.dragging]="dragging"
+      (dragover)="onDragOver($event)"
+      (dragleave)="dragging = false"
+      (drop)="onDrop($event)"
+      (click)="picker.click()"
+    >
+      <span *ngIf="selectedFiles.length === 0">Drag and drop files here</span>
+      <ul *ngIf="selectedFiles.length > 0">
+        <li *ngFor="let file of selectedFiles">{{ file.name }}</li>
+      </ul>
+    </div>
+    <input #picker type="file" accept=".pdf,application/pdf" multiple hidden (change)="onFilesPicked(picker)" />
+
+    <button type="button" class="action" [disabled]="uploading" (click)="upload(picker)">
+      {{ uploading ? 'Uploading...' : 'Upload File' }}
+    </button>
+
+    <p class="error" *ngIf="uploadError">{{ uploadError }}</p>
+    <p class="error" *ngIf="apiKeyMissing">
+      The backend has no OpenAI API key. Set the environment variable OPENAI_API_KEY and start it again.
+    </p>
+
+    <div class="reports" *ngIf="reports.length > 0">
+      <strong>Uploaded reports</strong>
+      <button type="button" class="link" (click)="removeAllReports()">Remove all</button>
+      <ul>
+        <li *ngFor="let report of reports">{{ report.file }} ({{ report.pages }} pages)</li>
+      </ul>
+    </div>
+  </section>
+
+  <nav class="modes">
+    <button type="button" [class.active]="mode === 'question'" (click)="mode = 'question'">Ask a question</button>
+    <button type="button" [class.active]="mode === 'reports'" (click)="mode = 'reports'">Report attributes</button>
+    <button type="button" [class.active]="mode === 'patients'" (click)="mode = 'patients'">
+      Personal recommendations
+    </button>
+  </nav>
+
+  <!-- Free question -->
+  <section *ngIf="mode === 'question'">
+    <textarea
+      class="box"
+      rows="8"
+      placeholder="Type a question about the uploaded reports"
+      aria-label="Question"
+      [(ngModel)]="question"
+    ></textarea>
+
+    <button type="button" class="action" [disabled]="asking || !question.trim()" (click)="submitQuestion()">
+      {{ asking ? 'Working...' : 'Submit' }}
+    </button>
+    <p class="error" *ngIf="askError">{{ askError }}</p>
+
+    <textarea class="box" rows="8" placeholder="Answer" aria-label="Answer" readonly [value]="answer"></textarea>
+    <p class="sources" *ngIf="sources.length > 0">Taken from: {{ sources.join('; ') }}</p>
+  </section>
+
+  <!-- Use case 1 -->
+  <section *ngIf="mode === 'reports'">
+    <p class="hint">
+      Enter the attributes to fetch from every uploaded report. The result has one row per report.
+    </p>
+
+    <div class="attribute" *ngFor="let attribute of attributes; let i = index">
+      <input
+        type="text"
+        placeholder="Attribute, for example Risk Factors"
+        [attr.aria-label]="'Attribute ' + (i + 1)"
+        [(ngModel)]="attribute.value"
+      />
+      <button type="button" class="small" title="Add an attribute below" (click)="addAttribute(i)">+</button>
+      <button
+        type="button"
+        class="small"
+        title="Remove this attribute"
+        [disabled]="attributes.length === 1"
+        (click)="removeAttribute(i)"
+      >
+        &minus;
+      </button>
+    </div>
+
+    <button
+      type="button"
+      class="action"
+      [disabled]="reportTable.busy || enteredAttributes.length === 0"
+      (click)="fetchDetails()"
+    >
+      {{ reportTable.busy ? 'Working...' : 'Fetch Details' }}
+    </button>
+    <p class="error" *ngIf="reportTable.error">{{ reportTable.error }}</p>
+
+    <div class="result" *ngIf="reportTable.file">
+      <app-excel-display [file]="reportTable.file"></app-excel-display>
+      <button type="button" class="action" (click)="save(reportTable)">Download Excel</button>
+    </div>
+  </section>
+
+  <!-- Use case 2 -->
+  <section *ngIf="mode === 'patients'">
+    <p class="hint">
+      Paste what each patient wrote about their values, or choose a .txt or .docx file. Start each patient with
+      a line such as "Patient 1".
+    </p>
+
+    <textarea
+      class="box"
+      rows="8"
+      placeholder="Patient 1&#10;Hey there! I'm Alex. My glucose level is 199 ..."
+      aria-label="Patient narratives"
+      [disabled]="narrativeFile !== null"
+      [(ngModel)]="narratives"
+    ></textarea>
+
+    <div class="file-row">
+      <input
+        #narrativePicker
+        type="file"
+        accept=".txt,.docx"
+        hidden
+        (change)="onNarrativeFilePicked(narrativePicker)"
+      />
+      <button type="button" class="link" (click)="narrativePicker.click()">Choose a file instead</button>
+      <span *ngIf="narrativeFile">
+        {{ narrativeFile.name }}
+        <button type="button" class="link" (click)="narrativeFile = null">Remove</button>
+      </span>
+    </div>
+
+    <button
+      type="button"
+      class="action"
+      [disabled]="patientTable.busy || (!narrativeFile && !narratives.trim())"
+      (click)="getRecommendations()"
+    >
+      {{ patientTable.busy ? 'Working...' : 'Get Recommendations' }}
+    </button>
+    <p class="error" *ngIf="patientTable.error">{{ patientTable.error }}</p>
+
+    <div class="result" *ngIf="patientTable.file">
+      <app-excel-display [file]="patientTable.file"></app-excel-display>
+      <button type="button" class="action" (click)="save(patientTable)">Download Excel</button>
+    </div>
+  </section>
+</main>

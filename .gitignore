@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+
+# Uploaded reports, the vector index and generated Excel files
+backend/data/
+
+# Local settings
+.env
+
+# System files
+.DS_Store
+Thumbs.db
